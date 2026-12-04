@@ -1,7 +1,7 @@
 """Exercise a newly built application's first-run setup and authenticated CRUD."""
 import http.client
 import json
-import os
+from pathlib import Path
 import re
 import secrets
 import socket
@@ -68,11 +68,24 @@ def check(ok, message):
         raise RuntimeError(message)
     print(message, flush=True)
 
+password_file = Path(sys.argv[2])
+if password_file.exists():
+    call('/auth/login')
+    call('/auth/login', dict(email='qa@example.test', password=password_file.read_text()))
+    _, page = call('/page/Desk')
+    check('Dopame acceptance row' in page, 'After restart the original page and row still exist')
+    call('/view/NewEntry', dict(title='Second session row', count='9'))
+    _, page = call('/page/Desk')
+    check(all(label in page for label in ['Dopame acceptance row', 'Second session row']),
+          'Reopened form adds another row to the same list')
+    sys.exit(0)
+
+password_file.write_text(secrets.token_urlsafe(24))
 path, text = call('/')
 check(path is not None and 'create_first_user' in path, 'Fresh data opens first-admin setup')
 call(path)
 check(bool(token), 'Setup form supplies a CSRF token')
-path, _ = call(path, dict(email='qa@example.test', password=secrets.token_urlsafe(24), default_language='en'))
+path, _ = call(path, dict(email='qa@example.test', password=password_file.read_text(), default_language='en'))
 check(path == '/', 'Created first administrator')
 call('/table/new')
 path, _ = call('/table/', dict(name='Notebook'))
