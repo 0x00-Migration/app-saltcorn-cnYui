@@ -14,6 +14,8 @@ case "$1" in
     ;;
   saltcorn)
     cp -a /usr/local/lib/node_modules/@saltcorn/cli "$out/app"
+    # The plugin installer resolves its owning CLI by package name.
+    ln -s ../.. "$out/app/node_modules/@saltcorn/cli"
     cp /usr/local/bin/node "$out/bin/"
     cp /usr/local/LICENSE "$out/licenses/node" 2>/dev/null || true
     ;;
