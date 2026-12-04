@@ -8,7 +8,7 @@
 
 ## 安装与打开
 
-从本仓库 Actions 的成功运行下载 `package-<提交 SHA>`，解压后将包含 `package.json` 和 `backend/` 的应用包安装到 Dopame OS。打开 Saltcorn，等待本地数据库初始化。第一次打开出现 **Create first user** 时，选择语言、填写邮箱和密码。第二次打开沿用原来的账户和数据。
+从本仓库 Actions 的成功运行下载 `package-<提交 SHA>`，解压后，用文件管理器把包含 `package.json` 和 `backend/` 的目录放到当前用户的 `~/.local/share/acde/packages/saltcorn/`。完成后，该目录下应直接看到 `package.json`。打开 Saltcorn，等待本地数据库初始化。第一次打开出现 **Create first user** 时，选择语言、填写邮箱和密码。第二次打开沿用原来的账户和数据。
 
 ## 改了什么
 
@@ -16,7 +16,7 @@ acdev 1.2.3 从 `server.ts` 启动 Bun 后端。发行包通过 `backend.files` 
 
 ## 服务
 
-PostgreSQL 16 使用应用私有目录中的 `.s.PGSQL.5432`，Saltcorn HTTP 和实时通信使用 `saltcorn.sock`。应用窗口通过 acdev 的 Bun 后端访问这些服务。数据库、上传文件和随机生成的会话密钥位于 `ACDE_APP_DATA`。多个窗口共享同一套后台服务。安装包已带数据库和 Node，无需现场安装服务。
+PostgreSQL 16 使用应用私有目录中的 `.s.PGSQL.5432`，Saltcorn HTTP 和实时通信使用 `saltcorn.sock`。应用窗口通过 acdev 的 Bun 后端访问这些服务。数据库、上传文件和随机生成的会话密钥位于 `ACDE_APP_DATA`。多个窗口共享同一套后台服务。Dopame 窗口中的内部链接和表单沿用上游 URL、CSRF 和会话，通过同一后端完成导航。安装包已带数据库和 Node，无需现场安装服务。
 
 ## 核心功能怎么验
 
