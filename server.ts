@@ -1,3 +1,4 @@
+import { launch } from "./src/launch.js";
 import { createServer, request } from "node:http";
 import { createConnection } from "node:net";
 import { spawn, spawnSync } from "node:child_process";
@@ -241,7 +242,7 @@ const server = createServer((req, res) => {
   if (!ready && req.method === "GET" && (path === "/" || (req.headers.accept || "").includes("text/html"))) {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end('<!doctype html><meta charset="utf-8"><title>Saltcorn</title><p role="status">' + status +
-      '</p><script>async function poll(){try{const s=await (await fetch("/_dopame/ready")).json();document.querySelector("p").textContent=s.status;if(s.ready){location.reload();return}if(s.failure)return}catch{}setTimeout(poll,700)}poll()</script>');
+      '</p><script>(' + launch.toString() + ')()</script>');
     return;
   }
   if (!ready) {
