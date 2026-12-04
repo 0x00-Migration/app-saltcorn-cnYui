@@ -126,6 +126,9 @@ async function unpack() {
 async function boot() {
   await mkdir(data, { recursive: true, mode: 0o700 });
   await mkdir(sockets, { recursive: true, mode: 0o700 });
+  // The owner lock is held. An abrupt desktop logout can leave the
+  // previous listener's socket inode in the persistent directory.
+  if (!(await socketAvailable(upstreamSocket))) await rm(upstreamSocket, { force: true });
   const root = await unpack();
   const pg = join(root, "postgres");
   const pgbin = join(pg, "usr/lib/postgresql/16/bin");

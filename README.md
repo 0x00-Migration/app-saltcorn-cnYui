@@ -16,6 +16,9 @@ acdev 1.2.3 从 `server.ts` 启动 Bun 后端。发行包通过 `backend.files` 
 
 在采用 Nix 的 Dopame 桌面上，数据库和服务套接字保存在该应用独占的持久化目录中。首次启动时，随包的 [PatchELF 0.18.0](https://github.com/NixOS/patchelf/tree/0.18.0) 将私有运行时中的可执行文件适配到系统 glibc 加载器。其许可证随包提供，见 [PATCHELF-COPYING](third-party/PATCHELF-COPYING)。
 
+在 12 月 4 日的 x86-64 镜像上，创建管理员和数据表，退出桌面再登录，原有账户和表仍然可用。
+
+
 ## 服务
 
 PostgreSQL 16 使用应用私有目录中的 `.s.PGSQL.5432`，Saltcorn HTTP 和实时通信使用 `saltcorn.sock`。应用窗口通过 acdev 的 Bun 后端访问这些服务。数据库、上传文件和随机生成的会话密钥位于 `ACDE_APP_DATA`。多个窗口共享同一套后台服务。Dopame 窗口中的内部链接和表单沿用上游 URL、CSRF 和会话，通过同一后端完成导航。安装包已带数据库和 Node，无需现场安装服务。
