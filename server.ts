@@ -2,8 +2,10 @@ import { launch } from "./src/launch.js";
 import { createServer, request } from "node:http";
 import { createConnection } from "node:net";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, createReadStream, openSync } from "node:fs";
+import { existsSync, createReadStream, openSync, readFileSync } from "node:fs";
 import {
+  chmod,
+  copyFile,
   mkdir,
   mkdtemp,
   readFile,
@@ -16,10 +18,20 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 
-const data = process.env.ACDE_APP_DATA;
-const sockets = process.env.ACDE_APP_SOCKETS;
-if (!data || !sockets)
+const configuredData = process.env.ACDE_APP_DATA;
+const configuredSockets = process.env.ACDE_APP_SOCKETS;
+if (!configuredData || !configuredSockets)
   throw Error("Saltcorn requires Dopame application data and private sockets");
+// On the Nix-based desktop each window has a private home. Only its
+// profile storage mount is shared across windows and survives closing the app.
+const standardLoader = "/lib64/ld-linux-x86-64.so.2";
+const nixLoader = existsSync(standardLoader) ? undefined :
+  readFileSync("/proc/self/maps", "utf8").match(/(\/nix\/store\/[^\s]+\/lib\/ld-linux-x86-64\.so\.2)(?:\s|$)/m)?.[1];
+const profile = join(dirname(dirname(configuredData)), "storage", "app-saltcorn");
+const shared = nixLoader && existsSync(profile);
+const data = shared ? join(profile, "backend") : configuredData;
+const sockets = shared ? join(data, "run") : configuredSockets;
+
 process.umask(0o077);
 const upstreamSocket = join(sockets, "saltcorn.sock");
 let proxySocket = upstreamSocket;
@@ -84,7 +96,9 @@ async function unpack() {
     await readFile(join(assets, "runtime.sha256"), "utf8")
   ).trim();
   if (!/^[0-9a-f]{64}$/.test(digest)) throw Error("Invalid runtime checksum");
-  const root = join(data, "runtime-" + digest);
+  // A NixOS upgrade can replace the store path of the system loader.
+  const loaderKey = nixLoader ? "-" + createHash("sha256").update(nixLoader).digest("hex").slice(0, 12) : "";
+  const root = join(data, "runtime-" + digest + loaderKey);
   if (existsSync(root)) return root;
   const archive = join(assets, "runtime.tar.gz");
   const hash = createHash("sha256");
@@ -93,6 +107,15 @@ async function unpack() {
   const temp = await mkdtemp(join(data, ".install-"));
   try {
     await run("tar", ["-xzf", archive, "-C", temp, "--no-same-owner"]);
+    if (nixLoader) {
+      const patcher = join(temp, "patchelf");
+      await copyFile(join(assets, "patchelf"), patcher);
+      await chmod(patcher, 0o700);
+      const pgBin = "postgres/usr/lib/postgresql/16/bin/";
+      const programs = [pgBin + "postgres", pgBin + "initdb", pgBin + "pg_isready", "saltcorn/bin/node"];
+      for (const program of programs)
+        await run(patcher, ["--set-interpreter", nixLoader, join(temp, program)]);
+    }
     await rename(temp, root);
   } finally {
     await rm(temp, { recursive: true, force: true });
@@ -102,11 +125,13 @@ async function unpack() {
 
 async function boot() {
   await mkdir(data, { recursive: true, mode: 0o700 });
+  await mkdir(sockets, { recursive: true, mode: 0o700 });
   const root = await unpack();
   const pg = join(root, "postgres");
   const pgbin = join(pg, "usr/lib/postgresql/16/bin");
   const env = { ...process.env, HOME: data, LC_ALL: "C", TZ: "UTC" };
-  const pgEnv = { env: { ...env, LD_LIBRARY_PATH: join(pg, "lib") } };
+  const libraries = (...dirs) => [...dirs, ...(nixLoader ? [dirname(nixLoader)] : [])].join(":");
+  const pgEnv = { env: { ...env, LD_LIBRARY_PATH: libraries(join(pg, "lib")) } };
   const pgdata = join(data, "postgres");
   status = "Starting the local database";
   if (!existsSync(join(pgdata, "PG_VERSION"))) {
@@ -171,7 +196,7 @@ async function boot() {
   await mkdir(files, { recursive: true });
   const appEnv = {
     ...env, NODE_ENV: "production", NODE_PATH: join(dir, "app/node_modules"),
-    PATH: join(dir, "bin") + ":" + env.PATH, LD_LIBRARY_PATH: join(dir, "lib"),
+    PATH: join(dir, "bin") + ":" + env.PATH, LD_LIBRARY_PATH: libraries(join(dir, "lib"), join(pg, "lib")),
     PGHOST: sockets, PGDATABASE: "postgres", PGUSER: "saltcorn", PGPORT: "5432",
     SALTCORN_FILE_STORE: files, SALTCORN_DISABLE_UPGRADE: "true", SALTCORN_NWORKERS: "1",
     XDG_CONFIG_HOME: join(data, "config"), XDG_DATA_HOME: join(data, "share"),
