@@ -29,7 +29,7 @@ cookies = SimpleCookie()
 token = ''
 def call(path, values=None):
     global token
-    headers = {'Host': 'acde.local', 'Accept': 'text/html',
+    headers = {'Host': 'acde.local', 'Accept': 'text/html', 'x-dopame-document': 'upstream',
                'Cookie': '; '.join(f'{k}={v.value}' for k, v in cookies.items())}
     body = None
     if values is not None:

@@ -239,7 +239,9 @@ const server = createServer((req, res) => {
     return;
   }
   const path = (req.url || "/").split("?")[0];
-  if (!ready && req.method === "GET" && (path === "/" || (req.headers.accept || "").includes("text/html"))) {
+  const windowNavigation = path === "/" || req.headers["sec-fetch-mode"] === "navigate";
+  if (req.method === "GET" && req.headers["x-dopame-document"] !== "upstream" &&
+      (windowNavigation || (!ready && (req.headers.accept || "").includes("text/html")))) {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
     res.end('<!doctype html><meta charset="utf-8"><title>Saltcorn</title><p role="status">' + status +
       '</p><script>(' + launch.toString() + ')()</script>');
