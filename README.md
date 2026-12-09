@@ -35,7 +35,25 @@ GitHub Actions 从已构建的包启动真实数据库及 Saltcorn，通过带 C
 
 ## 新功能与总管
 
-此版沿用 Saltcorn 的建表、视图和页面编辑器。启动状态使用 `role="status"`，管理员和数据录入页面保留上游表单控件。未声明独立的总管 action。
+### 新增功能（4 项）
+
+1. **快捷建表与字段向导**：登录后台后，右下角 Dopame 工具栏提供 **快捷建表** 按钮，可在一张面板内填写表名及多行 `字段名:类型`（如 `title:String`、`count:Integer`），自动连续完成 Saltcorn 建表与逐个添加字段并跳转至新表结构页。
+2. **一键生成「录入 + 列表」组合工作台**：在任意表结构或数据列表页点击右下角 **生成工作台**，自动基于该表当前自定义字段创建 `List` 视图、`Edit` 视图（含 Save 动作）及组合 `Page`，并直接打开该组合页。
+3. **数据表一键导出 CSV**：在表结构或列表页点击右下角 **导出 CSV**，调用 Saltcorn 数据导出并下载标准 `.csv` 文件。
+4. **原生新窗口打开当前页面**：点击右下角 **新窗口打开**（调用 `acde:open` 携带 `open-path` 请求），可在第二个 Dopame 原生窗口打开当前页面，方便对照管理后台与前台页面。
+
+### 总管可操作与声明的 Actions
+
+启动状态使用 `role="status"`，管理员、表/视图/页面表单以及 Dopame 工具栏均保留可读名称与无障碍角色。同时在 `acde.config.jsonc` 声明了 6 个供总管直接调用的 `actions`（启动页即刻注册、冷启动自动等待就绪并回报进度，全部通过 Saltcorn 原生 CSRF 与会话机制执行）：
+
+- `list_tables`（只读）：列出当前 Saltcorn 所有数据表及其 ID 和路径。
+- `create_table`：创建数据表并可一次性批量添加字段，随后跳转到新表页（`name`、可选 `fields`）。
+- `add_field`：向指定表添加带类型字段（`tableId` 或 `tableName`、`name`、`type`、可选 `required`）。
+- `create_crud_page`：为指定数据表自动创建 List 视图、Edit 视图及组合 Page 并打开（`tableName` 及可选视图/页面名）。
+- `submit_view_record`：携带 CSRF 令牌向指定 Edit 视图提交一条新记录并刷新确认（`viewName`、`fields`、可选 `refreshPath`）。
+- `export_table_csv`（只读）：导出指定数据表的 CSV 文本与行数（`tableName`）。
+
+验证方式：在已登录管理员会话中运行 `acdev action saltcorn create_table '{"name":"Demo","fields":[{"name":"title","type":"String"},{"name":"count","type":"Integer"}]}'`、`acdev action saltcorn create_crud_page '{"tableName":"Demo"}'`、`acdev action saltcorn submit_view_record '{"viewName":"NewDemo","fields":{"title":"Item 1","count":5},"refreshPath":"/page/DemoDesk"}'`、`acdev action saltcorn export_table_csv '{"tableName":"Demo"}'`。
 
 ## 开发与 AI 工具
 

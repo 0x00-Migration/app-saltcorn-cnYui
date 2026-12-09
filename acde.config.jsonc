@@ -18,6 +18,270 @@
       "runtime"
     ]
   },
-  "requests": [],
-  "capabilities": {}
+  "requests": [
+    "open-path"
+  ],
+  "capabilities": {
+    "open": [
+      "saltcorn"
+    ]
+  },
+  "actions": [
+    {
+      "name": "list_tables",
+      "description": "List all Saltcorn tables with their id, name, and URL.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnly": true
+      },
+      "longRunning": true
+    },
+    {
+      "name": "create_table",
+      "description": "Create a new Saltcorn table and optionally add fields in one call, then open the table page.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Table name, e.g. Notebook"
+          },
+          "fields": {
+            "type": "array",
+            "description": "Optional list of fields to add after creating the table",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Saltcorn field type: String, Integer, Float, Bool, Date, Color, etc."
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "fieldsAdded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "longRunning": true
+    },
+    {
+      "name": "add_field",
+      "description": "Add a typed field to an existing Saltcorn table by tableId or tableName.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "properties": {
+          "tableId": {
+            "type": "number",
+            "description": "Numeric table ID"
+          },
+          "tableName": {
+            "type": "string",
+            "description": "Table name when tableId is omitted"
+          },
+          "name": {
+            "type": "string",
+            "description": "Field name, e.g. title or count"
+          },
+          "type": {
+            "type": "string",
+            "description": "Field type: String, Integer, Float, Bool, Date, etc."
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "longRunning": true
+    },
+    {
+      "name": "create_crud_page",
+      "description": "Create a List view, an Edit view, and a combined Saltcorn Page for an existing table, then open the page.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "tableName"
+        ],
+        "properties": {
+          "tableName": {
+            "type": "string",
+            "description": "Existing table name, e.g. Notebook"
+          },
+          "listViewName": {
+            "type": "string",
+            "description": "Optional List view name (defaults to Entries or <tableName>List)"
+          },
+          "editViewName": {
+            "type": "string",
+            "description": "Optional Edit view name (defaults to New<tableName>)"
+          },
+          "pageName": {
+            "type": "string",
+            "description": "Optional combined Page name (defaults to <tableName>Desk)"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tableName": {
+            "type": "string"
+          },
+          "listViewName": {
+            "type": "string"
+          },
+          "editViewName": {
+            "type": "string"
+          },
+          "pageName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "longRunning": true
+    },
+    {
+      "name": "submit_view_record",
+      "description": "Submit a new record to a Saltcorn Edit view with CSRF protection and refresh the page to show the saved row.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "viewName",
+          "fields"
+        ],
+        "properties": {
+          "viewName": {
+            "type": "string",
+            "description": "Saltcorn Edit view name, e.g. NewEntry"
+          },
+          "fields": {
+            "type": "object",
+            "description": "Field name/value pairs to submit"
+          },
+          "refreshPath": {
+            "type": "string",
+            "description": "Optional page or view path to open after submitting, e.g. /page/Desk"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "viewName": {
+            "type": "string"
+          },
+          "submitted": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "longRunning": true
+    },
+    {
+      "name": "export_table_csv",
+      "description": "Export rows of a Saltcorn table as CSV text.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "tableName"
+        ],
+        "properties": {
+          "tableName": {
+            "type": "string",
+            "description": "Table name to export as CSV"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tableName": {
+            "type": "string"
+          },
+          "csv": {
+            "type": "string"
+          },
+          "rowCount": {
+            "type": "number"
+          }
+        }
+      },
+      "annotations": {
+        "readOnly": true
+      },
+      "longRunning": true
+    }
+  ]
 }
